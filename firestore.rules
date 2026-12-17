@@ -1,0 +1,322 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidCoord(lat, lng) {
+      return (lat is float || lat is int) && (lng is float || lng is int)
+        && lat >= -90.0 && lat <= 90.0
+        && lng >= -180.0 && lng <= 180.0;
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'checkInIntervalMin', 'autoSosOnDeviation', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'phone', 'checkInIntervalMin', 'autoSosOnDeviation', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && isValidString(data.displayName, 1, 100)
+        && (!('email' in data) || isValidString(data.email, 0, 160))
+        && (!('phone' in data) || isValidString(data.phone, 0, 32))
+        && data.checkInIntervalMin is int && data.checkInIntervalMin >= 1 && data.checkInIntervalMin <= 120
+        && data.autoSosOnDeviation is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEmergencyContact(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'relationship', 'phone', 'notifyOnSos', 'notifyOnTrip', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'relationship', 'phone', 'email', 'notifyOnSos', 'notifyOnTrip', 'createdAt', 'updatedAt'])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isValidString(data.name, 1, 80)
+        && isValidString(data.relationship, 1, 40)
+        && isValidString(data.phone, 5, 32)
+        && (!('email' in data) || isValidString(data.email, 0, 160))
+        && data.notifyOnSos is bool
+        && data.notifyOnTrip is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSafetyTrip(data) {
+      return data.keys().hasAll([
+          'ownerId', 'shareCode', 'originLabel', 'destinationLabel',
+          'originLat', 'originLng', 'destLat', 'destLng',
+          'currentLat', 'currentLng', 'routeType', 'safetyScore',
+          'etaMinutes', 'deviationMeters', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'shareCode', 'originLabel', 'destinationLabel',
+          'originLat', 'originLng', 'destLat', 'destLng',
+          'currentLat', 'currentLng', 'routeType', 'safetyScore',
+          'etaMinutes', 'deviationMeters', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isValidString(data.shareCode, 6, 48)
+        && data.shareCode.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidString(data.originLabel, 1, 160)
+        && isValidString(data.destinationLabel, 1, 160)
+        && isValidCoord(data.originLat, data.originLng)
+        && isValidCoord(data.destLat, data.destLng)
+        && isValidCoord(data.currentLat, data.currentLng)
+        && data.routeType in ['safest', 'fastest', 'balanced']
+        && data.safetyScore is int && data.safetyScore >= 0 && data.safetyScore <= 100
+        && data.etaMinutes is int && data.etaMinutes >= 0 && data.etaMinutes <= 1440
+        && (data.deviationMeters is float || data.deviationMeters is int) && data.deviationMeters >= 0 && data.deviationMeters <= 500000
+        && data.status in ['active', 'arrived', 'sos', 'cancelled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLiveShare(data) {
+      return data.keys().hasAll([
+          'ownerId', 'tripId', 'firstName', 'destinationLabel',
+          'currentLat', 'currentLng', 'destLat', 'destLng',
+          'safetyScore', 'etaMinutes', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'tripId', 'firstName', 'destinationLabel',
+          'currentLat', 'currentLng', 'destLat', 'destLng',
+          'safetyScore', 'etaMinutes', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isValidId(data.tripId)
+        && isValidString(data.firstName, 1, 60)
+        && isValidString(data.destinationLabel, 1, 160)
+        && isValidCoord(data.currentLat, data.currentLng)
+        && isValidCoord(data.destLat, data.destLng)
+        && data.safetyScore is int && data.safetyScore >= 0 && data.safetyScore <= 100
+        && data.etaMinutes is int && data.etaMinutes >= 0 && data.etaMinutes <= 1440
+        && data.status in ['active', 'arrived', 'sos', 'cancelled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSosAlert(data) {
+      return data.keys().hasAll([
+          'ownerId', 'lat', 'lng', 'addressLabel', 'reason',
+          'status', 'notifiedCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'tripId', 'lat', 'lng', 'addressLabel', 'reason',
+          'status', 'notifiedCount', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && (!('tripId' in data) || isValidString(data.tripId, 0, 128))
+        && isValidCoord(data.lat, data.lng)
+        && isValidString(data.addressLabel, 1, 200)
+        && isValidString(data.reason, 1, 240)
+        && data.status in ['active', 'acknowledged', 'resolved']
+        && data.notifiedCount is int && data.notifiedCount >= 0 && data.notifiedCount <= 50
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStayBooking(data) {
+      return data.keys().hasAll([
+          'ownerId', 'stayId', 'stayName', 'neighborhood',
+          'checkInDate', 'nights', 'nightlyRate', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'stayId', 'stayName', 'neighborhood',
+          'checkInDate', 'nights', 'nightlyRate', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isValidId(data.stayId)
+        && isValidString(data.stayName, 1, 120)
+        && isValidString(data.neighborhood, 1, 100)
+        && isValidString(data.checkInDate, 4, 32)
+        && data.nights is int && data.nights >= 1 && data.nights <= 90
+        && (data.nightlyRate is float || data.nightlyRate is int) && data.nightlyRate >= 1 && data.nightlyRate <= 10000
+        && data.status in ['confirmed', 'checked_in', 'completed', 'cancelled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'email', 'phone', 'checkInIntervalMin', 'autoSosOnDeviation', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      match /contacts/{contactId} {
+        allow get: if isValidId(userId) && isValidId(contactId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(contactId)
+          && isOwner(userId)
+          && isValidEmergencyContact(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(contactId)
+          && isOwner(userId)
+          && isValidEmergencyContact(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'relationship', 'phone', 'email', 'notifyOnSos', 'notifyOnTrip', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(contactId) && isOwner(userId);
+      }
+    }
+
+    match /trips/{tripId} {
+      allow get: if isValidId(tripId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(tripId)
+        && isValidSafetyTrip(incoming())
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(tripId)
+        && existing().ownerId == request.auth.uid
+        && !(existing().status in ['arrived', 'cancelled'])
+        && isValidSafetyTrip(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().shareCode == existing().shareCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().diff(existing()).affectedKeys().hasOnly(['currentLat', 'currentLng', 'etaMinutes', 'deviationMeters', 'updatedAt'])
+            && incoming().status == existing().status) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'currentLat', 'currentLng', 'etaMinutes', 'deviationMeters', 'updatedAt']))
+        );
+      allow delete: if false;
+    }
+
+    match /liveShares/{shareId} {
+      allow get: if isValidId(shareId) && shareId.size() >= 10;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(shareId)
+        && shareId.size() >= 10
+        && isValidLiveShare(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/trips/$(incoming().tripId))
+        && getAfter(/databases/$(database)/documents/trips/$(incoming().tripId)).data.ownerId == request.auth.uid;
+      allow update: if isVerifiedUser()
+        && isValidId(shareId)
+        && existing().ownerId == request.auth.uid
+        && !(existing().status in ['arrived', 'cancelled'])
+        && isValidLiveShare(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().tripId == existing().tripId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'currentLat', 'currentLng', 'etaMinutes', 'status', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(shareId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /sosAlerts/{alertId} {
+      allow get: if isValidId(alertId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(alertId)
+        && isValidSosAlert(incoming())
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(alertId)
+        && existing().ownerId == request.auth.uid
+        && existing().status != 'resolved'
+        && isValidSosAlert(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(bookingId)
+        && isValidStayBooking(incoming())
+        && incoming().status == 'confirmed'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(bookingId)
+        && existing().ownerId == request.auth.uid
+        && !(existing().status in ['completed', 'cancelled'])
+        && isValidStayBooking(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().stayId == existing().stayId
+        && incoming().nightlyRate == existing().nightlyRate
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if false;
+    }
+  }
+}

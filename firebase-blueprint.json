@@ -1,0 +1,345 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user's private safety profile and emergency preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "checkInIntervalMin": {
+          "type": "integer"
+        },
+        "autoSosOnDeviation": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "checkInIntervalMin", "autoSosOnDeviation", "createdAt", "updatedAt"]
+    },
+    "EmergencyContact": {
+      "title": "EmergencyContact",
+      "description": "A trusted emergency contact who receives live trip links and SOS alerts.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "relationship": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 32
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "notifyOnSos": {
+          "type": "boolean"
+        },
+        "notifyOnTrip": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "relationship", "phone", "notifyOnSos", "notifyOnTrip", "createdAt", "updatedAt"]
+    },
+    "SafetyTrip": {
+      "title": "SafetyTrip",
+      "description": "Real-time monitored commute or navigation session.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "shareCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 48,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "originLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "destinationLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "originLat": { "type": "number" },
+        "originLng": { "type": "number" },
+        "destLat": { "type": "number" },
+        "destLng": { "type": "number" },
+        "currentLat": { "type": "number" },
+        "currentLng": { "type": "number" },
+        "routeType": {
+          "type": "string",
+          "enum": ["safest", "fastest", "balanced"]
+        },
+        "safetyScore": { "type": "integer" },
+        "etaMinutes": { "type": "integer" },
+        "deviationMeters": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["active", "arrived", "sos", "cancelled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "shareCode",
+        "originLabel",
+        "destinationLabel",
+        "originLat",
+        "originLng",
+        "destLat",
+        "destLng",
+        "currentLat",
+        "currentLng",
+        "routeType",
+        "safetyScore",
+        "etaMinutes",
+        "deviationMeters",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LiveShare": {
+      "title": "LiveShare",
+      "description": "Token-gated live telemetry snapshot for trusted guardian monitoring.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tripId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "firstName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "destinationLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "currentLat": { "type": "number" },
+        "currentLng": { "type": "number" },
+        "destLat": { "type": "number" },
+        "destLng": { "type": "number" },
+        "safetyScore": { "type": "integer" },
+        "etaMinutes": { "type": "integer" },
+        "status": {
+          "type": "string",
+          "enum": ["active", "arrived", "sos", "cancelled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "tripId",
+        "firstName",
+        "destinationLabel",
+        "currentLat",
+        "currentLng",
+        "destLat",
+        "destLng",
+        "safetyScore",
+        "etaMinutes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SosAlert": {
+      "title": "SosAlert",
+      "description": "Emergency SOS dispatch record with live coordinates and resolution status.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tripId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "addressLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "acknowledged", "resolved"]
+        },
+        "notifiedCount": { "type": "integer" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "lat", "lng", "addressLabel", "reason", "status", "notifiedCount", "createdAt", "updatedAt"]
+    },
+    "StayBooking": {
+      "title": "StayBooking",
+      "description": "Verified short-stay accommodation reservation and safe check-in log.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "stayId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "stayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "neighborhood": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "checkInDate": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "nights": { "type": "integer" },
+        "nightlyRate": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["confirmed", "checked_in", "completed", "cancelled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "stayId", "stayName", "neighborhood", "checkInDate", "nights", "nightlyRate", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated user safety profile."
+    },
+    "/users/{userId}/contacts/{contactId}": {
+      "schema": { "$ref": "#/entities/EmergencyContact" },
+      "description": "Trusted emergency contacts owned by the user."
+    },
+    "/trips/{tripId}": {
+      "schema": { "$ref": "#/entities/SafetyTrip" },
+      "description": "Real-time safety trips owned by the user."
+    },
+    "/liveShares/{shareId}": {
+      "schema": { "$ref": "#/entities/LiveShare" },
+      "description": "Secret-token-gated live trip shares for trusted guardians."
+    },
+    "/sosAlerts/{alertId}": {
+      "schema": { "$ref": "#/entities/SosAlert" },
+      "description": "Emergency SOS alerts triggered by the user."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/StayBooking" },
+      "description": "Verified home and short-stay accommodation reservations."
+    }
+  }
+}

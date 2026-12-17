@@ -1,0 +1,6 @@
+{
+  "name": "SafeStride",
+  "description": "Intelligent real-time geospatial safety, live trip monitoring, safe route navigation, emergency SOS dispatch, and verified home & short-stay accommodations for working women.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
